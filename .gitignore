@@ -1,0 +1,8 @@
+build/
+cmake-build-*/
+.idea/
+*.huff
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+Makefile
