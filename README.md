@@ -1,52 +1,52 @@
 # Huffman Compressor
 
-Lossless file compressor and decompressor based on Huffman coding. Works with any binary data — text, images, executables, archives.
+Сжиматель и разжиматель файлов без потерь на основе кодирования Хаффмана. Работает с любыми бинарными данными — текст, картинки, исполняемые файлы, архивы.
 
-## Build
+## Сборка
 
-Requires CMake 3.15+ and a C++20 compiler.
+Нужен CMake 3.15+ и компилятор с поддержкой C++20.
 
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build
 ```
 
-Binary will be at `build/haffman`.
+Бинарник будет в `build/haffman`.
 
-## Usage
+## Использование
 
 ```bash
-# Compress — creates <file>.huff
+# Сжать — создаёт <файл>.huff
 ./haffman -c photo.jpg
 
-# Decompress — restores original file
+# Разжать — восстанавливает оригинальный файл
 ./haffman -d photo.jpg.huff
 ```
 
-## File format
+## Формат файла
 
-Each `.huff` file contains a self-contained header so no external metadata is needed to decompress:
+Каждый `.huff` файл содержит всё необходимое для разжатия прямо в заголовке — никаких внешних метаданных не нужно:
 
-| Offset | Size | Description |
-|--------|------|-------------|
-| 0 | 4 bytes | Magic `HUFF` |
-| 4 | 8 bytes | Total bit count (uint64_t) |
-| 12 | 1024 bytes | Frequency table (256 × int32_t) |
-| 1036 | N bytes | Compressed bit data |
+| Смещение | Размер | Описание |
+|----------|--------|----------|
+| 0 | 4 байта | Магия `HUFF` |
+| 4 | 8 байт | Точное число бит данных (uint64_t) |
+| 12 | 1024 байта | Таблица частот (256 × int32_t) |
+| 1036 | N байт | Сжатые данные |
 
-The frequency table is enough to reconstruct the exact Huffman tree on decompression.
+Таблица частот позволяет восстановить то же самое дерево Хаффмана при разжатии.
 
-## How it works
+## Как это работает
 
-1. Count byte frequencies in the input file
-2. Build a min-heap from all unique bytes weighted by frequency
-3. Repeatedly merge the two lowest-frequency nodes until one root remains
-4. Assign binary codes: `0` for left branch, `1` for right branch
-5. Encode the file bit by bit, pack into bytes, write with header
+1. Считаются частоты всех байт во входном файле
+2. Из уникальных байт строится мин-куча по частоте
+3. Два узла с наименьшей частотой последовательно сливаются в один, пока не останется корень
+4. Каждому байту назначается двоичный код: `0` — левая ветка, `1` — правая
+5. Файл кодируется побитово, биты упаковываются в байты и записываются вместе с заголовком
 
-Bytes that appear more often get shorter codes; rare bytes get longer ones. The total bit count stored in the header lets the decoder ignore padding bits in the last byte.
+Часто встречающиеся байты получают короткие коды, редкие — длинные. Точное число бит в заголовке позволяет декодеру игнорировать padding-биты в последнем байте.
 
-## Limitations
+## Ограничения
 
-- Compression ratio depends on input entropy — already-compressed files (zip, jpg, mp4) will not shrink further
-- Files smaller than ~1 KB may grow due to the 1036-byte header overhead
+- Степень сжатия зависит от энтропии входных данных — уже сжатые файлы (zip, jpg, mp4) меньше не станут
+- Файлы меньше ~1 КБ могут вырасти из-за накладных расходов заголовка в 1036 байт
